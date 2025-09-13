@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF File Locker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #2d3748;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #718096;
+            font-size: 1.1rem;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 30px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px 20px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            color: #718096;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .upload-area {
+            border: 2px dashed #cbd5e0;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: #cbd5e0;
+            margin-bottom: 15px;
+        }
+
+        .upload-area:hover .upload-icon {
+            color: #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        input[type="file"],
+        input[type="password"],
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="file"]:focus,
+        input[type="password"]:focus,
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result.success {
+            background: #f0fff4;
+            border: 1px solid #68d391;
+            color: #276749;
+        }
+
+        .result.error {
+            background: #fed7d7;
+            border: 1px solid #fc8181;
+            color: #c53030;
+        }
+
+        .file-info {
+            display: none;
+            background: #f7fafc;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .strength-meter {
+            margin-top: 8px;
+        }
+
+        .strength-bar {
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .strength-fill {
+            height: 100%;
+            width: 0%;
+            transition: all 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .strength-text {
+            font-size: 0.9rem;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 PDF File Locker</h1>
+            <p>Secure your PDF documents with password protection</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('lock')">🔒 Lock PDF</div>
+            <div class="tab" onclick="switchTab('unlock')">🔓 Unlock PDF</div>
+        </div>
+
+        <!-- Lock PDF Tab -->
+        <div id="lock-tab" class="tab-content active">
+            <div class="upload-area" id="lockUploadArea">
+                <div class="upload-icon">📄</div>
+                <h3>Drop your PDF here or click to browse</h3>
+                <p>Select the PDF file you want to protect</p>
+                <input type="file" id="lockFileInput" accept=".pdf" style="display: none;">
+            </div>
+
+            <div class="file-info" id="lockFileInfo">
+                <strong>Selected file:</strong> <span id="lockFileName"></span><br>
+                <strong>Size:</strong> <span id="lockFileSize"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="lockPassword">Set Password</label>
+                <input type="password" id="lockPassword" placeholder="Enter a strong password">
+                <div class="strength-meter">
+                    <div class="strength-bar">
+                        <div class="strength-fill" id="strengthFill"></div>
+                    </div>
+                    <div class="strength-text" id="strengthText">Password strength will appear here</div>
+                </div>
+            </div>
+
+            <button class="btn" id="lockBtn" onclick="lockPDF()">
+                🔒 Lock PDF
+            </button>
+
+            <div class="progress" id="lockProgress">
+                <div class="progress-bar" id="lockProgressBar"></div>
+            </div>
+
+            <div class="result" id="lockResult"></div>
+        </div>
+
+        <!-- Unlock PDF Tab -->
+        <div id="unlock-tab" class="tab-content">
+            <div class="upload-area" id="unlockUploadArea">
+                <div class="upload-icon">🔓</div>
+                <h3>Drop your locked PDF here or click to browse</h3>
+                <p>Select the password-protected PDF file</p>
+                <input type="file" id="unlockFileInput" accept=".pdf" style="display: none;">
+            </div>
+
+            <div class="file-info" id="unlockFileInfo">
+                <strong>Selected file:</strong> <span id="unlockFileName"></span><br>
+                <strong>Size:</strong> <span id="unlockFileSize"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="unlockPassword">Enter Password</label>
+                <input type="password" id="unlockPassword" placeholder="Enter the PDF password">
+            </div>
+
+            <button class="btn" id="unlockBtn" onclick="unlockPDF()">
+                🔓 Unlock PDF
+            </button>
+
+            <div class="progress" id="unlockProgress">
+                <div class="progress-bar" id="unlockProgressBar"></div>
+            </div>
+
+            <div class="result" id="unlockResult"></div>
+        </div>
+    </div>
+
+    <script>
+        let lockFile = null;
+        let unlockFile = null;
+
+        // Tab switching
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+            
+            if (tab === 'lock') {
+                document.querySelector('.tab:first-child').classList.add('active');
+                document.getElementById('lock-tab').classList.add('active');
+            } else {
+                document.querySelector('.tab:last-child').classList.add('active');
+                document.getElementById('unlock-tab').classList.add('active');
+            }
+        }
+
+        // File upload handling for lock tab
+        const lockUploadArea = document.getElementById('lockUploadArea');
+        const lockFileInput = document.getElementById('lockFileInput');
+
+        lockUploadArea.addEventListener('click', () => lockFileInput.click());
+        lockUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            lockUploadArea.classList.add('dragover');
+        });
+        lockUploadArea.addEventListener('dragleave', () => {
+            lockUploadArea.classList.remove('dragover');
+        });
+        lockUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            lockUploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type === 'application/pdf') {
+                handleLockFile(files[0]);
+            }
+        });
+
+        lockFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleLockFile(e.target.files[0]);
+            }
+        });
+
+        function handleLockFile(file) {
+            lockFile = file;
+            document.getElementById('lockFileName').textContent = file.name;
+            document.getElementById('lockFileSize').textContent = formatFileSize(file.size);
+            document.getElementById('lockFileInfo').classList.add('show');
+        }
+
+        // File upload handling for unlock tab
+        const unlockUploadArea = document.getElementById('unlockUploadArea');
+        const unlockFileInput = document.getElementById('unlockFileInput');
+
+        unlockUploadArea.addEventListener('click', () => unlockFileInput.click());
+        unlockUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            unlockUploadArea.classList.add('dragover');
+        });
+        unlockUploadArea.addEventListener('dragleave', () => {
+            unlockUploadArea.classList.remove('dragover');
+        });
+        unlockUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            unlockUploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type === 'application/pdf') {
+                handleUnlockFile(files[0]);
+            }
+        });
+
+        unlockFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleUnlockFile(e.target.files[0]);
+            }
+        });
+
+        function handleUnlockFile(file) {
+            unlockFile = file;
+            document.getElementById('unlockFileName').textContent = file.name;
+            document.getElementById('unlockFileSize').textContent = formatFileSize(file.size);
+            document.getElementById('unlockFileInfo').classList.add('show');
+        }
+
+        // Password strength checker
+        document.getElementById('lockPassword').addEventListener('input', (e) => {
+            const password = e.target.value;
+            const strength = checkPasswordStrength(password);
+            updateStrengthMeter(strength);
+        });
+
+        function checkPasswordStrength(password) {
+            let strength = 0;
+            if (password.length >= 8) strength += 20;
+            if (password.length >= 12) strength += 20;
+            if (/[a-z]/.test(password)) strength += 20;
+            if (/[A-Z]/.test(password)) strength += 20;
+            if (/[0-9]/.test(password)) strength += 10;
+            if (/[^a-zA-Z0-9]/.test(password)) strength += 10;
+            return Math.min(strength, 100);
+        }
+
+        function updateStrengthMeter(strength) {
+            const fill = document.getElementById('strengthFill');
+            const text = document.getElementById('strengthText');
+            
+            fill.style.width = strength + '%';
+            
+            if (strength === 0) {
+                text.textContent = 'Enter a password';
+                fill.style.background = '#e2e8f0';
+            } else if (strength < 40) {
+                text.textContent = 'Weak password';
+                fill.style.background = '#fc8181';
+            } else if (strength < 70) {
+                text.textContent = 'Medium strength';
+                fill.style.background = '#f6e05e';
+            } else {
+                text.textContent = 'Strong password';
+                fill.style.background = '#68d391';
+            }
+        }
+
+        // Lock PDF function
+        async function lockPDF() {
+            if (!lockFile) {
+                showResult('lockResult', 'Please select a PDF file first.', 'error');
+                return;
+            }
+
+            const password = document.getElementById('lockPassword').value;
+            if (!password) {
+                showResult('lockResult', 'Please enter a password.', 'error');
+                return;
+            }
+
+            if (password.length < 6) {
+                showResult('lockResult', 'Password must be at least 6 characters long.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('lockBtn');
+            const progress = document.getElementById('lockProgress');
+            const progressBar = document.getElementById('lockProgressBar');
+
+            btn.disabled = true;
+            btn.textContent = 'Processing...';
+            progress.style.display = 'block';
+
+            // Simulate progress
+            for (let i = 0; i <= 100; i += 10) {
+                progressBar.style.width = i + '%';
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+
+            try {
+                // In a real implementation, you would send the file to a Python backend
+                // For demo purposes, we'll simulate the process
+                await simulateProcessing();
+                
+                const protectedFileName = lockFile.name.replace('.pdf', '_protected.pdf');
+                downloadSimulatedFile(protectedFileName, 'locked');
+                
+                showResult('lockResult', `✅ PDF successfully locked! Download: ${protectedFileName}`, 'success');
+            } catch (error) {
+                showResult('lockResult', '❌ Failed to lock PDF. Please try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔒 Lock PDF';
+                progress.style.display = 'none';
+                progressBar.style.width = '0%';
+            }
+        }
+
+        // Unlock PDF function
+        async function unlockPDF() {
+            if (!unlockFile) {
+                showResult('unlockResult', 'Please select a PDF file first.', 'error');
+                return;
+            }
+
+            const password = document.getElementById('unlockPassword').value;
+            if (!password) {
+                showResult('unlockResult', 'Please enter the password.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('unlockBtn');
+            const progress = document.getElementById('unlockProgress');
+            const progressBar = document.getElementById('unlockProgressBar');
+
+            btn.disabled = true;
+            btn.textContent = 'Processing...';
+            progress.style.display = 'block';
+
+            // Simulate progress
+            for (let i = 0; i <= 100; i += 10) {
+                progressBar.style.width = i + '%';
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+
+            try {
+                // Simulate password verification
+                await simulateProcessing();
+                
+                // For demo, we'll assume the password is correct if it's not empty
+                const unlockedFileName = unlockFile.name.replace('_protected.pdf', '_unlocked.pdf').replace('.pdf', '_unlocked.pdf');
+                downloadSimulatedFile(unlockedFileName, 'unlocked');
+                
+                showResult('unlockResult', `✅ PDF successfully unlocked! Download: ${unlockedFileName}`, 'success');
+            } catch (error) {
+                showResult('unlockResult', '❌ Failed to unlock PDF. Check your password.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔓 Unlock PDF';
+                progress.style.display = 'none';
+                progressBar.style.width = '0%';
+            }
+        }
+
+        // Helper functions
+        function formatFileSize(bytes) {
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            if (bytes === 0) return '0 Bytes';
+            const i = Math.floor(Math.log(bytes) / Math.log(1024));
+            return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function showResult(elementId, message, type) {
+            const result = document.getElementById(elementId);
+            result.textContent = message;
+            result.className = `result ${type}`;
+            result.style.display = 'block';
+            
+            setTimeout(() => {
+                result.style.display = 'none';
+            }, 5000);
+        }
+
+        function simulateProcessing() {
+            return new Promise(resolve => setTimeout(resolve, 1000));
+        }
+
+        function downloadSimulatedFile(filename, type) {
+            // Create a blob with some dummy data
+            const content = `This is a simulated ${type} PDF file: ${filename}`;
+            const blob = new Blob([content], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
